@@ -6,9 +6,9 @@
  * Glory to Ukraine! Glory to the heroes!
  */
 
-namespace Magefan\BlogSitemap\Block\Adminhtml\System\Config\Form;
+declare(strict_types=1);
 
-use Magento\Store\Model\ScopeInterface;
+namespace Magefan\BlogSitemap\Block\Adminhtml\System\Config\Form;
 
 /**
  * Admin blog configurations information block

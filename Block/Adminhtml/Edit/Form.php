@@ -3,6 +3,9 @@
  * Copyright © Magefan (support@magefan.com). All rights reserved.
  * Please visit Magefan.com for license details (https://magefan.com/end-user-license-agreement).
  */
+
+declare(strict_types=1);
+
 namespace Magefan\BlogSitemap\Block\Adminhtml\Edit;
 
 /**
@@ -52,7 +55,7 @@ class Form extends \Magento\Backend\Block\Widget\Form\Generic
      */
     protected function _prepareForm()
     {
-        $model = $this->_coreRegistry->registry('blogsitemap_blogsitemap');
+        $model = $this->_coreRegistry->registry('current_model');
 
         /** @var \Magento\Framework\Data\Form $form */
         $form = $this->_formFactory->create(

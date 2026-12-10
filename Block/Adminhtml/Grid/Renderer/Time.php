@@ -4,10 +4,8 @@
  * Please visit Magefan.com for license details (https://magefan.com/end-user-license-agreement).
  */
 
-/**
- * BlogSitemap grid link column renderer
- *
- */
+declare(strict_types=1);
+
 namespace Magefan\BlogSitemap\Block\Adminhtml\Grid\Renderer;
 
 class Time extends \Magento\Backend\Block\Widget\Grid\Column\Renderer\AbstractRenderer
@@ -39,7 +37,11 @@ class Time extends \Magento\Backend\Block\Widget\Grid\Column\Renderer\AbstractRe
      */
     public function render(\Magento\Framework\DataObject $row)
     {
-        $time = date('Y-m-d H:i:s', strtotime($row->getBlogsitemapTime()) + $this->_date->getGmtOffset());
-        return $time;
+        $time = (string)$row->getBlogsitemapTime();
+        if ($time === '') {
+            return '';
+        }
+
+        return date('Y-m-d H:i:s', (int)strtotime($time) + (int)$this->_date->getGmtOffset());
     }
 }

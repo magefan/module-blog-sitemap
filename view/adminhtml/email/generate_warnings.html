@@ -4,11 +4,15 @@
  * Please visit Magefan.com for license details (https://magefan.com/end-user-license-agreement).
  */
 -->
-<!--@subject {{trans "BlogSitemap generate Warnings"}} @-->
+<!--@subject {{trans "Blog Sitemap Generation Warnings"}} @-->
 <!--@vars {
-"var warnings":"BlogSitemap Generation Warnings"
+"var warnings":"Blog Sitemap Generation Warnings"
 } @-->
 
-{{trans "BlogSitemap Generation Warnings"}}
+{{template config_path="design/email/header_template"}}
 
-{{var warnings}}
+<p>{{trans "Blog Sitemap Generation Warnings"}}</p>
+
+<pre>{{var warnings}}</pre>
+
+{{template config_path="design/email/footer_template"}}

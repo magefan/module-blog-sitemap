@@ -4,11 +4,11 @@
  * Please visit Magefan.com for license details (https://magefan.com/end-user-license-agreement).
  */
 
+declare(strict_types=1);
+
 namespace Magefan\BlogSitemap\Model;
 
-use Magento\Config\Model\Config\Reader\Source\Deployed\DocumentRoot;
 use Magento\Framework\App\Filesystem\DirectoryList;
-use Magento\Framework\App\ObjectManager;
 use Magento\Framework\DataObject;
 use Magento\Framework\Exception\LocalizedException;
 use Magento\Framework\Filesystem;
@@ -21,13 +21,13 @@ use Magefan\BlogSitemap\Model\ResourceModel\BlogSitemap as BlogSitemapResource;
  * BlogSitemap model.
  *
  * @method string getBlogsitemapType()
- * @method \Magefan\BlogSitemap\Model\BlogSitemap setBlogSitemapType(string $value)
+ * @method \Magefan\BlogSitemap\Model\BlogSitemap setBlogsitemapType(string $value)
  * @method string getBlogsitemapFilename()
- * @method \Magefan\BlogSitemap\Model\BlogSitemap setBlogSitemapFilename(string $value)
+ * @method \Magefan\BlogSitemap\Model\BlogSitemap setBlogsitemapFilename(string $value)
  * @method string getBlogsitemapPath()
- * @method \Magefan\BlogSitemap\Model\BlogSitemap setBlogSitemapPath(string $value)
+ * @method \Magefan\BlogSitemap\Model\BlogSitemap setBlogsitemapPath(string $value)
  * @method string getBlogsitemapTime()
- * @method \Magefan\BlogSitemap\Model\BlogSitemap setBlogSitemapTime(string $value)
+ * @method \Magefan\BlogSitemap\Model\BlogSitemap setBlogsitemapTime(string $value)
  * @method int getStoreId()
  * @method \Magefan\BlogSitemap\Model\BlogSitemap setStoreId(int $value)
  * @SuppressWarnings(PHPMD.TooManyFields)
@@ -37,7 +37,8 @@ use Magefan\BlogSitemap\Model\ResourceModel\BlogSitemap as BlogSitemapResource;
  * @api
  * @since 2.0.0
  */
-class BlogSitemap extends \Magento\Framework\Model\AbstractModel implements \Magento\Framework\DataObject\IdentityInterface
+class BlogSitemap extends \Magento\Framework\Model\AbstractModel implements
+    \Magento\Framework\DataObject\IdentityInterface
 {
     public const OPEN_TAG_KEY = 'start';
 
@@ -189,11 +190,6 @@ class BlogSitemap extends \Magento\Framework\Model\AbstractModel implements \Mag
     private $filesystem;
 
     /**
-     * @var DocumentRoot
-     */
-    private $documentRoot;
-
-    /**
      * @param \Magento\Framework\Model\Context $context
      * @param \Magento\Framework\Registry $registry
      * @param \Magento\Framework\Escaper $escaper
@@ -204,13 +200,12 @@ class BlogSitemap extends \Magento\Framework\Model\AbstractModel implements \Mag
      * @param \Magento\Store\Model\StoreManagerInterface $storeManager
      * @param \Magento\Framework\App\RequestInterface $request
      * @param \Magento\Framework\Stdlib\DateTime $dateTime
+     * @param ItemProviderInterface $itemProvider
+     * @param BlogSitemapConfigReaderInterface $configReader
+     * @param BlogSitemapItemInterfaceFactory $blogsitemapItemFactory
      * @param \Magento\Framework\Model\ResourceModel\AbstractResource|null $resource
      * @param \Magento\Framework\Data\Collection\AbstractDb|null $resourceCollection
      * @param array $data
-     * @param DocumentRoot|null $documentRoot
-     * @param ItemProviderInterface|null $itemProvider
-     * @param BlogSitemapConfigReaderInterface|null $configReader
-     * @param BlogSitemapItemInterfaceFactory|null $blogsitemapItemFactory
      * @throws \Magento\Framework\Exception\FileSystemException
      */
     public function __construct(
@@ -224,13 +219,12 @@ class BlogSitemap extends \Magento\Framework\Model\AbstractModel implements \Mag
         \Magento\Store\Model\StoreManagerInterface $storeManager,
         \Magento\Framework\App\RequestInterface $request,
         \Magento\Framework\Stdlib\DateTime $dateTime,
+        ItemProviderInterface $itemProvider,
+        BlogSitemapConfigReaderInterface $configReader,
+        BlogSitemapItemInterfaceFactory $blogsitemapItemFactory,
         ?\Magento\Framework\Model\ResourceModel\AbstractResource $resource = null,
         ?\Magento\Framework\Data\Collection\AbstractDb $resourceCollection = null,
-        array $data = [],
-        ?\Magento\Config\Model\Config\Reader\Source\Deployed\DocumentRoot $documentRoot = null,
-        ?ItemProviderInterface $itemProvider = null,
-        ?BlogSitemapConfigReaderInterface $configReader = null,
-        ?\Magefan\BlogSitemap\Model\BlogSitemapItemInterfaceFactory $blogsitemapItemFactory = null
+        array $data = []
     ) {
         $this->_escaper = $escaper;
         $this->filesystem = $filesystem;
@@ -241,11 +235,9 @@ class BlogSitemap extends \Magento\Framework\Model\AbstractModel implements \Mag
         $this->_storeManager = $storeManager;
         $this->_request = $request;
         $this->dateTime = $dateTime;
-        $this->itemProvider = $itemProvider ?: ObjectManager::getInstance()->get(ItemProviderInterface::class);
-        $this->configReader = $configReader ?: ObjectManager::getInstance()->get(BlogSitemapConfigReaderInterface::class);
-        $this->blogsitemapItemFactory = $blogsitemapItemFactory ?: ObjectManager::getInstance()->get(
-            \Magefan\BlogSitemap\Model\BlogSitemapItemInterfaceFactory::class
-        );
+        $this->itemProvider = $itemProvider;
+        $this->configReader = $configReader;
+        $this->blogsitemapItemFactory = $blogsitemapItemFactory;
 
         parent::__construct($context, $registry, $resource, $resourceCollection, $data);
     }
@@ -313,7 +305,10 @@ class BlogSitemap extends \Magento\Framework\Model\AbstractModel implements \Mag
      */
     public function beforeSave()
     {
-        $path = $this->getBlogsitemapPath();
+        $path = (string)$this->getBlogsitemapPath();
+        if ($path === '') {
+            throw new LocalizedException(__('Please define a correct path.'));
+        }
 
         /**
          * Ensure root blogsitemap directory exists.
@@ -324,7 +319,7 @@ class BlogSitemap extends \Magento\Framework\Model\AbstractModel implements \Mag
         /**
          * Check path is allow
          */
-        if ($path && preg_match('#\.\.[\\\/]#', $path)) {
+        if (preg_match('#\.\.[\\\/]#', $path)) {
             throw new LocalizedException(__('Please define a correct path.'));
         }
         /**
@@ -347,7 +342,9 @@ class BlogSitemap extends \Magento\Framework\Model\AbstractModel implements \Mag
         /**
          * Check allow filename
          */
-        if ($this->getBlogsitemapFilename() === null || !preg_match('#^[a-zA-Z0-9_\.]+$#', $this->getBlogsitemapFilename())) {
+        if ($this->getBlogsitemapFilename() === null
+            || !preg_match('#^[a-zA-Z0-9_\.]+$#', (string)$this->getBlogsitemapFilename())
+        ) {
             throw new LocalizedException(
                 __(
                     'Please use only letters (a-z or A-Z), numbers (0-9) or underscores (_) in the filename.'
@@ -356,22 +353,24 @@ class BlogSitemap extends \Magento\Framework\Model\AbstractModel implements \Mag
             );
         }
         if (!preg_match('#\.xml$#', $this->getBlogsitemapFilename())) {
-            $this->setBlogSitemapFilename($this->getBlogsitemapFilename() . '.xml');
+            $this->setBlogsitemapFilename($this->getBlogsitemapFilename() . '.xml');
         }
 
-        $this->setBlogSitemapPath(rtrim(str_replace(str_replace('\\', '/', $this->_getBaseDir()), '', $path), '/') . '/');
+        $this->setBlogsitemapPath(
+            rtrim(str_replace(str_replace('\\', '/', $this->_getBaseDir()), '', $path), '/') . '/'
+        );
 
         return parent::beforeSave();
     }
 
     /**
-     * Generate XML file
+     * Generate XML file and set generation time, the model must be saved by the caller
      *
-     * @see http://www.blogsitemaps.org/protocol.html
+     * @see https://www.sitemaps.org/protocol.html
      *
      * @return $this
      */
-    public function generateXml(): static
+    public function generateXml()
     {
         $this->_initBlogSitemapItems();
 
@@ -413,8 +412,7 @@ class BlogSitemap extends \Magento\Framework\Model\AbstractModel implements \Mag
             $this->_createBlogSitemapIndex();
         }
 
-        $this->setBlogSitemapTime($this->_dateModel->gmtDate('Y-m-d H:i:s'));
-        $this->save();
+        $this->setBlogsitemapTime($this->_dateModel->gmtDate('Y-m-d H:i:s'));
 
         return $this;
     }
@@ -428,7 +426,10 @@ class BlogSitemap extends \Magento\Framework\Model\AbstractModel implements \Mag
     {
         $this->_createBlogSitemap($this->getBlogsitemapFilename(), self::TYPE_INDEX);
         for ($i = 1; $i <= $this->_blogsitemapIncrement; $i++) {
-            $xml = $this->_getBlogsitemapIndexRow($this->_getCurrentBlogSitemapFilename($i), $this->_getCurrentDateTime());
+            $xml = $this->_getBlogsitemapIndexRow(
+                $this->_getCurrentBlogSitemapFilename($i),
+                $this->_getCurrentDateTime()
+            );
             $this->_writeBlogSitemapRow($xml);
         }
         $this->_finalizeBlogSitemap(self::TYPE_INDEX);
@@ -479,18 +480,23 @@ class BlogSitemap extends \Magento\Framework\Model\AbstractModel implements \Mag
      * BlogSitemap PageMap
      * @see http://support.google.com/customsearch/bin/answer.py?hl=en&answer=1628213
      */
-    protected function _getBlogsitemapRow($url, $lastmod = null, $changefreq = null, $priority = null, $images = null): string
-    {
+    protected function _getBlogsitemapRow(
+        $url,
+        $lastmod = null,
+        $changefreq = null,
+        $priority = null,
+        $images = null
+    ): string {
         $url = $this->_getUrl($url);
         $row = '<loc>' . $this->_escaper->escapeUrl($url) . '</loc>';
         if ($lastmod) {
             $row .= '<lastmod>' . $this->_getFormattedLastmodDate($lastmod) . '</lastmod>';
         }
         if ($changefreq) {
-            $row .= '<changefreq>' . $this->_escaper->escapeHtml($changefreq) . '</changefreq>';
+            $row .= '<changefreq>' . $this->_escaper->escapeHtml((string)$changefreq) . '</changefreq>';
         }
         if ($priority) {
-            $row .= sprintf('<priority>%.1f</priority>', $this->_escaper->escapeHtml($priority));
+            $row .= sprintf('<priority>%.1f</priority>', (float)$priority);
         }
         if ($images) {
             // Add Images to blogsitemap
@@ -499,7 +505,7 @@ class BlogSitemap extends \Magento\Framework\Model\AbstractModel implements \Mag
                     continue;
                 }
                 $row .= '<image:image>';
-                $row .= '<image:loc>' . $this->_escaper->escapeUrl($image) . '</image:loc>';
+                $row .= '<image:loc>' . $this->_escaper->escapeUrl((string)$image) . '</image:loc>';
                 /*
                 $row .= '<image:title>' . $this->escapeXmlText($images->getTitle()) . '</image:title>';
                 if ($image->getCaption()) {
@@ -510,7 +516,8 @@ class BlogSitemap extends \Magento\Framework\Model\AbstractModel implements \Mag
             }
             // Add PageMap image for Google web search
             /*
-            $row .= '<PageMap xmlns="http://www.google.com/schemas/blogsitemap-pagemap/1.0"><DataObject type="thumbnail">';
+            $row .= '<PageMap xmlns="http://www.google.com/schemas/sitemap-pagemap/1.0">'
+                . '<DataObject type="thumbnail">';
             $row .= '<Attribute name="name" value="' . $this->_escaper->escapeHtmlAttr($images->getTitle()) . '"/>';
             $row .= '<Attribute name="src" value="' . $this->_escaper->escapeUrl($images->getThumbnail()) . '"/>';
             $row .= '</DataObject></PageMap>';
@@ -567,7 +574,7 @@ class BlogSitemap extends \Magento\Framework\Model\AbstractModel implements \Mag
             $fileName = $this->_getCurrentBlogSitemapFilename($this->_blogsitemapIncrement);
         }
 
-        $path = ($this->getBlogsitemapPath() !== null ? rtrim($this->getBlogsitemapPath(), '/') : '') . '/' . $fileName;
+        $path = rtrim((string)$this->getBlogsitemapPath(), '/') . '/' . $fileName;
         $this->_stream = $this->_directory->openFile($path);
 
         $fileHeader = sprintf($this->_tags[$type][self::OPEN_TAG_KEY], $type);
@@ -612,7 +619,7 @@ class BlogSitemap extends \Magento\Framework\Model\AbstractModel implements \Mag
      */
     protected function _getCurrentBlogSitemapFilename($index): string
     {
-        return ($this->getBlogsitemapFilename() !== null ? str_replace('.xml', '', $this->getBlogsitemapFilename()) : '')
+        return str_replace('.xml', '', (string)$this->getBlogsitemapFilename())
             . '-' . $this->getStoreId() . '-' . $index . '.xml';
     }
 
@@ -663,7 +670,7 @@ class BlogSitemap extends \Magento\Framework\Model\AbstractModel implements \Mag
         if ($this->lastModMinTsVal === null) {
             $this->lastModMinTsVal = strtotime(self::LAST_MOD_MIN_VAL);
         }
-        $timestamp = max(strtotime($date), $this->lastModMinTsVal);
+        $timestamp = max((int)strtotime((string)$date), $this->lastModMinTsVal);
         return date('c', $timestamp);
     }
 
@@ -678,7 +685,7 @@ class BlogSitemap extends \Magento\Framework\Model\AbstractModel implements \Mag
             return $this->getDocumentRootFromBaseDir() ?? '';
         }
         // phpcs:ignore Magento2.Functions.DiscouragedFunction
-        return realpath($this->_request->getServer('DOCUMENT_ROOT'));
+        return (string)realpath((string)$this->_request->getServer('DOCUMENT_ROOT'));
     }
 
     /**
@@ -765,6 +772,17 @@ class BlogSitemap extends \Magento\Framework\Model\AbstractModel implements \Mag
         }
 
         return $items;
+    }
+
+    /**
+     * Get entity title
+     *
+     * @param bool $plural
+     * @return string
+     */
+    public function getOwnTitle($plural = false): string
+    {
+        return (string)($plural ? __('Blog Sitemaps') : __('Blog Sitemap'));
     }
 
     /**

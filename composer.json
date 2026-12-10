@@ -7,11 +7,22 @@
         "AFL-3.0"
     ],
     "config": {
-        "sort-packages": true
+        "sort-packages": true,
+        "allow-plugins": {
+            "dealerdirect/phpcodesniffer-composer-installer": true,
+            "phpstan/extension-installer": true
+        }
     },
-    "version": "2.0.5",
+    "version": "2.1.0",
     "require": {
-        "magefan/module-blog": "*"
+        "magefan/module-blog": "*",
+        "magefan/module-community": ">=2.4.17"
+    },
+    "require-dev": {
+        "bitexpert/phpstan-magento": "^0.44",
+        "magento/magento-coding-standard": "^41",
+        "phpstan/extension-installer": "^1.4",
+        "phpstan/phpstan": "^2.1"
     },
     "autoload": {
         "files": [
@@ -22,4 +33,3 @@
         }
     }
 }
-

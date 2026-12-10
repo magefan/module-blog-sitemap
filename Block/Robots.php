@@ -3,24 +3,21 @@
  * Copyright © Magefan (support@magefan.com). All rights reserved.
  * Please visit Magefan.com for license details (https://magefan.com/end-user-license-agreement).
  */
+
 declare(strict_types=1);
 
 namespace Magefan\BlogSitemap\Block;
 
+use Magefan\BlogSitemap\Model\BlogSitemap;
+use Magefan\BlogSitemap\Model\Config;
+use Magefan\BlogSitemap\Model\ResourceModel\BlogSitemap\CollectionFactory;
 use Magento\Framework\DataObject\IdentityInterface;
 use Magento\Framework\View\Element\AbstractBlock;
 use Magento\Framework\View\Element\Context;
 use Magento\Robots\Model\Config\Value;
-use Magefan\BlogSitemap\Model\ResourceModel\BlogSitemap\CollectionFactory;
-use Magefan\BlogSitemap\Model\BlogSitemap;
-use Magefan\BlogSitemap\Model\BlogSitemapConfigReader;
-use Magento\Framework\App\ObjectManager;
 use Magento\Store\Model\StoreManagerInterface;
-use Magento\Store\Model\StoreResolver;
 
 /**
- * Prepares blogsitemap links to add to the robots.txt file
- *
  * @api
  * @since 2.0.0
  */
@@ -37,39 +34,33 @@ class Robots extends AbstractBlock implements IdentityInterface
     private $storeManager;
 
     /**
-     * @var BlogSitemapConfigReader
+     * @var Config
      */
-    private $blogsitemapConfigReader;
+    private $config;
 
     /**
      * @param Context $context
-     * @param StoreResolver $storeResolver
      * @param CollectionFactory $blogsitemapCollectionFactory
      * @param StoreManagerInterface $storeManager
+     * @param Config $config
      * @param array $data
-     * @param BlogSitemapConfigReader|null $blogsitemapConfigReader
      */
     public function __construct(
         Context $context,
         CollectionFactory $blogsitemapCollectionFactory,
         StoreManagerInterface $storeManager,
-        array $data = [],
-        ?BlogSitemapConfigReader $blogsitemapConfigReader = null
+        Config $config,
+        array $data = []
     ) {
         $this->blogsitemapCollectionFactory = $blogsitemapCollectionFactory;
         $this->storeManager = $storeManager;
-        $this->blogsitemapConfigReader = $blogsitemapConfigReader
-            ?: ObjectManager::getInstance()->get(BlogSitemapConfigReader::class);
+        $this->config = $config;
 
         parent::__construct($context, $data);
     }
 
     /**
      * Prepare blogsitemap links to add to the robots.txt file
-     *
-     * Collects blogsitemap links for all stores of given website.
-     * Detects if blogsitemap file information is required to be added to robots.txt
-     * and adds links for this blogsitemap files into result data.
      *
      * @return string
      * @since 2.0.0
@@ -80,8 +71,8 @@ class Robots extends AbstractBlock implements IdentityInterface
 
         $storeIds = [];
         foreach ($website->getStoreIds() as $storeId) {
-            if ((bool) $this->blogsitemapConfigReader->getEnableSubmissionRobots($storeId)) {
-                $storeIds[] = (int) $storeId;
+            if ($this->config->isSubmissionRobotsEnabled($storeId)) {
+                $storeIds[] = (int)$storeId;
             }
         }
 
@@ -91,10 +82,7 @@ class Robots extends AbstractBlock implements IdentityInterface
     }
 
     /**
-     * Retrieve blogsitemap links for given store
-     *
-     * Gets the names of blogsitemap files that linked with given store,
-     * and adds links for this blogsitemap files into result array.
+     * Retrieve blogsitemap links for given stores
      *
      * @param int[] $storeIds
      * @return array
@@ -106,11 +94,12 @@ class Robots extends AbstractBlock implements IdentityInterface
         $collection->addStoreFilter($storeIds);
 
         $blogsitemapLinks = [];
-        /**
-         * @var BlogSitemap $blogsitemap
-         */
+        /** @var BlogSitemap $blogsitemap */
         foreach ($collection as $blogsitemap) {
-            $blogsitemapUrl = $blogsitemap->getBlogsitemapUrl($blogsitemap->getBlogsitemapPath(), $blogsitemap->getBlogsitemapFilename());
+            $blogsitemapUrl = $blogsitemap->getBlogsitemapUrl(
+                (string)$blogsitemap->getBlogsitemapPath(),
+                (string)$blogsitemap->getBlogsitemapFilename()
+            );
             $blogsitemapLinks[$blogsitemapUrl] = 'Sitemap: ' . $blogsitemapUrl;
         }
 

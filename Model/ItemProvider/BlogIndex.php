@@ -4,28 +4,22 @@
  * Please visit Magefan.com for license details (https://magefan.com/end-user-license-agreement).
  */
 
+declare(strict_types=1);
+
 namespace Magefan\BlogSitemap\Model\ItemProvider;
 
-use Magento\Store\Model\ScopeInterface;
-use Magefan\BlogSitemap\Model\BlogSitemapItemInterfaceFactory;
 use Magefan\Blog\Model\Url;
-use Magefan\Blog\Model\Config;
+use Magefan\BlogSitemap\Model\BlogSitemapItemInterfaceFactory;
+use Magefan\BlogSitemap\Model\Config;
 
-/**
- * Class for adding Store Url in blogsitemap
- */
 class BlogIndex implements ItemProviderInterface
 {
     /**
-     * BlogSitemap item factory
-     *
      * @var BlogSitemapItemInterfaceFactory
      */
     private $itemFactory;
 
     /**
-     * Config reader
-     *
      * @var ConfigReaderInterface
      */
     private $configReader;
@@ -36,19 +30,26 @@ class BlogIndex implements ItemProviderInterface
     private $blogUrl;
 
     /**
-     * BlogUrlBlogSitemapItemResolver constructor.
-     *
+     * @var Config
+     */
+    private $config;
+
+    /**
      * @param ConfigReaderInterface $configReader
      * @param BlogSitemapItemInterfaceFactory $itemFactory
+     * @param Url $blogUrl
+     * @param Config $config
      */
     public function __construct(
         ConfigReaderInterface $configReader,
         BlogSitemapItemInterfaceFactory $itemFactory,
-        Url $blogUrl
+        Url $blogUrl,
+        Config $config
     ) {
         $this->itemFactory = $itemFactory;
         $this->configReader = $configReader;
         $this->blogUrl = $blogUrl;
+        $this->config = $config;
     }
 
     /**
@@ -60,33 +61,20 @@ class BlogIndex implements ItemProviderInterface
             return [];
         }
 
-        $url = $this->blogUrl->getBasePath();
+        $url = (string)$this->blogUrl->getBasePath();
 
-        $objectManager = \Magento\Framework\App\ObjectManager::getInstance();
-        $scopeConfig = $objectManager->get(\Magento\Framework\App\Config\ScopeConfigInterface::class);
-        $advancedPermalinkEnabled =  $scopeConfig->getValue(
-            Config::XML_PATH_ADVANCED_PERMALINK_ENABLED,
-            ScopeInterface::SCOPE_STORE
-        );
-
-        if (!$advancedPermalinkEnabled) {
-            $redirectToNoSlash = $scopeConfig->getValue(
-                Config::XML_PATH_REDIRECT_TO_NO_SLASH,
-                ScopeInterface::SCOPE_STORE
-            );
-
-            if (!$redirectToNoSlash) {
-                $url = trim($url, '/') . '/';
-            }
+        if (!$this->config->isBlogAdvancedPermalinkEnabled($storeId)
+            && !$this->config->isBlogRedirectToNoSlash($storeId)
+        ) {
+            $url = trim($url, '/') . '/';
         }
 
-
-        $items[] = $this->itemFactory->create([
-            'url' => $url,
-            'priority' => $this->configReader->getPriority($storeId),
-            'changeFrequency' => $this->configReader->getChangeFrequency($storeId),
-        ]);
-
-        return $items;
+        return [
+            $this->itemFactory->create([
+                'url' => $url,
+                'priority' => $this->configReader->getPriority($storeId),
+                'changeFrequency' => $this->configReader->getChangeFrequency($storeId),
+            ])
+        ];
     }
 }

@@ -58,7 +58,7 @@
             <argument name="configReader" xsi:type="object">Magefan\BlogSitemap\Model\ItemProvider\BlogAuthorConfigReader</argument>
         </arguments>
     </type>
-    <type name="Magento\Blog\Model\Wysiwyg\Images\Storage">
+    <type name="Magento\Cms\Model\Wysiwyg\Images\Storage">
         <arguments>
             <argument name="dirs" xsi:type="array">
                 <item name="exclude" xsi:type="array">

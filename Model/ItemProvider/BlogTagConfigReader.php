@@ -1,84 +1,71 @@
 <?php
 /**
- * Copyright © Magento, Inc. All rights reserved.
- * See COPYING.txt for license details.
+ * Copyright © Magefan (support@magefan.com). All rights reserved.
+ * Please visit Magefan.com for license details (https://magefan.com/end-user-license-agreement).
  */
+
+declare(strict_types=1);
 
 namespace Magefan\BlogSitemap\Model\ItemProvider;
 
-use Magento\Framework\App\Config\ScopeConfigInterface;
-use Magento\Store\Model\ScopeInterface;
+use Magefan\BlogSitemap\Model\Config;
 
 class BlogTagConfigReader implements ConfigReaderInterface
 {
-    /**#@+
-     * Xpath config settings
+    /**
+     * Item type config group
      */
-    const XML_PATH_CHANGE_FREQUENCY = 'blogsitemap/tag/changefreq';
-    const XML_PATH_PRIORITY = 'blogsitemap/tag/priority';
-    const XML_PATH_IS_ENABLED = 'blogsitemap/tag/enabled';
-    const XML_TAG_ROBOTS = 'mfblog/tag/robots';
-    /**#@-*/
+    public const ITEM_TYPE = 'tag';
 
     /**
-     * Scope config
-     *
-     * @var ScopeConfigInterface
+     * Change frequency config path
      */
-    private $scopeConfig;
+    public const XML_PATH_CHANGE_FREQUENCY = 'blogsitemap/tag/changefreq';
 
     /**
-     * CategoryItemResolverConfigReader constructor.
-     *
-     * @param ScopeConfigInterface $scopeConfig
+     * Priority config path
      */
-    public function __construct(ScopeConfigInterface $scopeConfig)
+    public const XML_PATH_PRIORITY = 'blogsitemap/tag/priority';
+
+    /**
+     * Enabled config path
+     */
+    public const XML_PATH_IS_ENABLED = 'blogsitemap/tag/enabled';
+
+    /**
+     * @var Config
+     */
+    private $config;
+
+    /**
+     * @param Config $config
+     */
+    public function __construct(Config $config)
     {
-        $this->scopeConfig = $scopeConfig;
+        $this->config = $config;
     }
 
     /**
-     * {@inheritdoc}
+     * @inheritdoc
      */
     public function getPriority($storeId): string
     {
-        return (string)$this->scopeConfig->getValue(
-            self::XML_PATH_PRIORITY,
-            ScopeInterface::SCOPE_STORE,
-            $storeId
-        );
+        return $this->config->getItemTypePriority(self::ITEM_TYPE, $storeId);
     }
 
     /**
-     * {@inheritdoc}
+     * @inheritdoc
      */
     public function getChangeFrequency($storeId): string
     {
-        return (string)$this->scopeConfig->getValue(
-            self::XML_PATH_CHANGE_FREQUENCY,
-            ScopeInterface::SCOPE_STORE,
-            $storeId
-        );
+        return $this->config->getItemTypeChangeFrequency(self::ITEM_TYPE, $storeId);
     }
 
     /**
-     * {@inheritdoc}
+     * @inheritdoc
      */
     public function isEnabled($storeId): bool
     {
-        $isEnabled = (string)$this->scopeConfig->getValue(
-            self::XML_PATH_IS_ENABLED,
-            ScopeInterface::SCOPE_STORE,
-            $storeId
-        );
-
-        $tagRobots = $this->scopeConfig->getValue(
-            self::XML_TAG_ROBOTS,
-            ScopeInterface::SCOPE_STORE,
-            $storeId
-        );
-        $tagRobots = $tagRobots == 'INDEX,FOLLOW' || $tagRobots == 'NOINDEX,FOLLOW';
-
-        return $isEnabled && $tagRobots;
+        return $this->config->isItemTypeEnabled(self::ITEM_TYPE, $storeId);
     }
 }

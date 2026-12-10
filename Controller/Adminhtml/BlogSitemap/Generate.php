@@ -3,19 +3,25 @@
  * Copyright © Magefan (support@magefan.com). All rights reserved.
  * Please visit Magefan.com for license details (https://magefan.com/end-user-license-agreement).
  */
+
 declare(strict_types=1);
 
 namespace Magefan\BlogSitemap\Controller\Adminhtml\BlogSitemap;
 
-use Magento\Backend\App\Action;
+use Magefan\BlogSitemap\Controller\Adminhtml\BlogSitemap;
+use Magefan\BlogSitemap\Model\BlogSitemapRepository;
+use Magefan\BlogSitemap\Model\Config;
+use Magento\Backend\App\Action\Context;
+use Magento\Framework\Api\SearchCriteriaBuilder;
 use Magento\Framework\App\Action\HttpGetActionInterface;
 use Magento\Framework\App\Area;
-use Magefan\BlogSitemap\Controller\Adminhtml\BlogSitemap;
+use Magento\Framework\App\Request\DataPersistorInterface;
+use Magento\Framework\Exception\LocalizedException;
+use Magento\Framework\Exception\NoSuchEntityException;
+use Magento\Framework\Registry;
 use Magento\Store\Model\App\Emulation;
+use Magento\Ui\Component\MassAction\Filter;
 
-/**
- * Generate blogsitemap file
- */
 class Generate extends BlogSitemap implements HttpGetActionInterface
 {
     /**
@@ -24,52 +30,77 @@ class Generate extends BlogSitemap implements HttpGetActionInterface
     private $appEmulation;
 
     /**
-     * @param Action\Context $context
+     * @var Config
+     */
+    private $config;
+
+    /**
+     * @param Context $context
+     * @param DataPersistorInterface $dataPersistor
+     * @param Registry $registry
+     * @param Filter $filter
+     * @param SearchCriteriaBuilder $searchCriteriaBuilder
+     * @param BlogSitemapRepository $repository
      * @param Emulation $appEmulation
+     * @param Config $config
      */
     public function __construct(
-        Action\Context $context,
-        Emulation $appEmulation
+        Context $context,
+        DataPersistorInterface $dataPersistor,
+        Registry $registry,
+        Filter $filter,
+        SearchCriteriaBuilder $searchCriteriaBuilder,
+        BlogSitemapRepository $repository,
+        Emulation $appEmulation,
+        Config $config
     ) {
-        parent::__construct($context);
         $this->appEmulation = $appEmulation;
+        $this->config = $config;
+        parent::__construct($context, $dataPersistor, $registry, $filter, $searchCriteriaBuilder, $repository);
     }
 
     /**
-     * Generate blogsitemap
+     * Generate blog sitemap file
      *
-     * @return void
+     * @return \Magento\Framework\Controller\ResultInterface
      */
-    public function execute(): void
+    protected function generateAction()
     {
-        // init and load blogsitemap model
-        $id = $this->getRequest()->getParam('blogsitemap_id');
-        $blogsitemap = $this->_objectManager->create(\Magefan\BlogSitemap\Model\BlogSitemap::class);
-        /* @var $blogsitemap \Magefan\BlogSitemap\Model\BlogSitemap */
-        $blogsitemap->load($id);
-        // if blogsitemap record exists
-        if ($blogsitemap->getId()) {
-            try {
-                $this->appEmulation->startEnvironmentEmulation(
-                    $blogsitemap->getStoreId(),
-                    Area::AREA_FRONTEND,
-                    true
-                );
-                $blogsitemap->generateXml();
-                $this->appEmulation->stopEnvironmentEmulation();
-                $this->messageManager->addSuccessMessage(
-                    __('The blogsitemap "%1" has been generated.', $blogsitemap->getBlogsitemapFilename())
-                );
-            } catch (\Magento\Framework\Exception\LocalizedException $e) {
-                $this->messageManager->addErrorMessage($e->getMessage());
-            } catch (\Exception $e) {
-                $this->messageManager->addExceptionMessage($e, __('We can\'t generate the blogsitemap right now.'));
+        $resultRedirect = $this->resultRedirectFactory->create()->setPath('*/*');
+        try {
+            /** @var \Magefan\BlogSitemap\Model\BlogSitemap $blogSitemap */
+            $blogSitemap = $this->getModel();
+            if (!$blogSitemap->getId()) {
+                $this->messageManager->addErrorMessage(__('We can\'t find a blogsitemap to generate.'));
+                return $resultRedirect;
             }
-        } else {
+
+            $storeId = (int)$blogSitemap->getStoreId();
+            if (!$this->config->isEnabled($storeId)) {
+                throw new LocalizedException(
+                    __('Blog Sitemap extension is disabled. Please enable it in the configuration.')
+                );
+            }
+
+            $this->appEmulation->startEnvironmentEmulation($storeId, Area::AREA_FRONTEND, true);
+            try {
+                $blogSitemap->generateXml();
+            } finally {
+                $this->appEmulation->stopEnvironmentEmulation();
+            }
+            $this->getRepository()->save($blogSitemap);
+
+            $this->messageManager->addSuccessMessage(
+                __('The blogsitemap "%1" has been generated.', $blogSitemap->getBlogsitemapFilename())
+            );
+        } catch (NoSuchEntityException $e) {
             $this->messageManager->addErrorMessage(__('We can\'t find a blogsitemap to generate.'));
+        } catch (LocalizedException $e) {
+            $this->messageManager->addErrorMessage($e->getMessage());
+        } catch (\Exception $e) {
+            $this->messageManager->addExceptionMessage($e, __('We can\'t generate the blogsitemap right now.'));
         }
 
-        // go to grid
-        $this->_redirect('adminhtml/*/');
+        return $resultRedirect;
     }
 }

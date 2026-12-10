@@ -3,56 +3,50 @@
  * Copyright © Magefan (support@magefan.com). All rights reserved.
  * Please visit Magefan.com for license details (https://magefan.com/end-user-license-agreement).
  */
+
 declare(strict_types=1);
 
 namespace Magefan\BlogSitemap\Model;
 
-use Magento\Framework\App\Area;
-use Magento\Framework\App\Config\ScopeConfigInterface;
 use Magefan\BlogSitemap\Model\EmailNotification as BlogSitemapEmail;
 use Magefan\BlogSitemap\Model\ResourceModel\BlogSitemap\CollectionFactory;
+use Magento\Framework\App\Area;
 use Magento\Store\Model\App\Emulation;
-use Magento\Store\Model\ScopeInterface;
 
-/**
- * BlogSitemap module observer
- */
 class Observer
 {
     /**
      * Enable/disable configuration
      */
-    const XML_PATH_GENERATION_ENABLED = 'blogsitemap/generate/enabled';
+    public const XML_PATH_GENERATION_ENABLED = Config::XML_PATH_GENERATION_ENABLED;
 
     /**
      * Error email template configuration
      */
-    const XML_PATH_ERROR_TEMPLATE = 'blogsitemap/generate/error_email_template';
+    public const XML_PATH_ERROR_TEMPLATE = Config::XML_PATH_ERROR_TEMPLATE;
 
     /**
      * Error email identity configuration
      */
-    const XML_PATH_ERROR_IDENTITY = 'blogsitemap/generate/error_email_identity';
+    public const XML_PATH_ERROR_IDENTITY = Config::XML_PATH_ERROR_IDENTITY;
 
     /**
      * 'Send error emails to' configuration
      */
-    const XML_PATH_ERROR_RECIPIENT = 'blogsitemap/generate/error_email';
+    public const XML_PATH_ERROR_RECIPIENT = Config::XML_PATH_ERROR_RECIPIENT;
 
     /**
-     * Core store config
-     *
-     * @var \Magento\Framework\App\Config\ScopeConfigInterface
+     * @var Config
      */
-    private $scopeConfig;
+    private $config;
 
     /**
-     * @var \Magefan\BlogSitemap\Model\ResourceModel\BlogSitemap\CollectionFactory
+     * @var CollectionFactory
      */
     private $collectionFactory;
 
     /**
-     * @var $emailNotification
+     * @var BlogSitemapEmail
      */
     private $emailNotification;
 
@@ -62,65 +56,66 @@ class Observer
     private $appEmulation;
 
     /**
-     * Observer constructor.
-     * @param ScopeConfigInterface $scopeConfig
+     * @var BlogSitemapRepository
+     */
+    private $blogSitemapRepository;
+
+    /**
+     * @param Config $config
      * @param CollectionFactory $collectionFactory
-     * @param EmailNotification $emailNotification
+     * @param BlogSitemapEmail $emailNotification
      * @param Emulation $appEmulation
+     * @param BlogSitemapRepository $blogSitemapRepository
      */
     public function __construct(
-        ScopeConfigInterface $scopeConfig,
+        Config $config,
         CollectionFactory $collectionFactory,
         BlogSitemapEmail $emailNotification,
-        Emulation $appEmulation
+        Emulation $appEmulation,
+        BlogSitemapRepository $blogSitemapRepository
     ) {
-        $this->scopeConfig = $scopeConfig;
+        $this->config = $config;
         $this->collectionFactory = $collectionFactory;
         $this->emailNotification = $emailNotification;
         $this->appEmulation = $appEmulation;
+        $this->blogSitemapRepository = $blogSitemapRepository;
     }
 
     /**
      * Generate blogsitemaps
      *
      * @return void
-     * @throws \Exception
-     * @SuppressWarnings(PHPMD.UnusedLocalVariable)
      */
     public function scheduledGenerateBlogSitemaps(): void
     {
-        $errors = [];
-        $recipient = $this->scopeConfig->getValue(
-            Observer::XML_PATH_ERROR_RECIPIENT,
-            ScopeInterface::SCOPE_STORE
-        );
-        // check if scheduled generation enabled
-        if (!$this->scopeConfig->isSetFlag(
-            self::XML_PATH_GENERATION_ENABLED,
-            ScopeInterface::SCOPE_STORE
-        )
-        ) {
+        if (!$this->config->isGenerationEnabled()) {
             return;
         }
 
+        $errors = [];
+        /** @var \Magefan\BlogSitemap\Model\ResourceModel\BlogSitemap\Collection $collection */
         $collection = $this->collectionFactory->create();
-        /* @var $collection \Magefan\BlogSitemap\Model\ResourceModel\BlogSitemap\Collection */
+        /** @var \Magefan\BlogSitemap\Model\BlogSitemap $blogsitemap */
         foreach ($collection as $blogsitemap) {
-            /* @var $blogsitemap \Magefan\BlogSitemap\Model\BlogSitemap */
+            $storeId = (int)$blogsitemap->getStoreId();
+            if (!$this->config->isEnabled($storeId)) {
+                continue;
+            }
+
             try {
-                $this->appEmulation->startEnvironmentEmulation(
-                    $blogsitemap->getStoreId(),
-                    Area::AREA_FRONTEND,
-                    true
-                );
-                $blogsitemap->generateXml();
+                $this->appEmulation->startEnvironmentEmulation($storeId, Area::AREA_FRONTEND, true);
+                try {
+                    $blogsitemap->generateXml();
+                } finally {
+                    $this->appEmulation->stopEnvironmentEmulation();
+                }
+                $this->blogSitemapRepository->save($blogsitemap);
             } catch (\Exception $e) {
                 $errors[] = $e->getMessage();
-            } finally {
-                $this->appEmulation->stopEnvironmentEmulation();
             }
         }
-        if ($errors && $recipient) {
+
+        if ($errors && $this->config->getErrorEmailRecipient()) {
             $this->emailNotification->sendErrors($errors);
         }
     }

@@ -68,15 +68,20 @@ class Link extends AbstractRenderer
         /** @var $blogsitemap BlogSitemap */
         $blogsitemap = $this->blogsitemapFactory->create();
         $blogsitemap->setStoreId($row->getStoreId());
-        $url = $this->_escaper->escapeHtml($blogsitemap->getBlogsitemapUrl($row->getBlogsitemapPath(), $row->getBlogsitemapFilename()));
+        $path = (string)$row->getBlogsitemapPath();
+        $filename = (string)$row->getBlogsitemapFilename();
+        $url = $blogsitemap->getBlogsitemapUrl($path, $filename);
 
-        $fileName = preg_replace('/^\//', '', $row->getBlogsitemapPath() . $row->getBlogsitemapFilename());
-        $documentRootPath = $this->documentRoot->getPath();
-        $directory = $this->filesystem->getDirectoryRead($documentRootPath);
+        $fileName = ltrim($path . $filename, '/');
+        $directory = $this->filesystem->getDirectoryRead($this->documentRoot->getPath());
         if ($directory->isFile($fileName)) {
-            return sprintf('<a href="%1$s">%1$s</a>', $url);
+            return sprintf(
+                '<a href="%s">%s</a>',
+                $this->_escaper->escapeUrl($url),
+                $this->_escaper->escapeHtml($url)
+            );
         }
 
-        return $url;
+        return $this->_escaper->escapeHtml($url);
     }
 }

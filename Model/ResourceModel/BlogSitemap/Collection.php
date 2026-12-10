@@ -3,6 +3,9 @@
  * Copyright © Magefan (support@magefan.com). All rights reserved.
  * Please visit Magefan.com for license details (https://magefan.com/end-user-license-agreement).
  */
+
+declare(strict_types=1);
+
 namespace Magefan\BlogSitemap\Model\ResourceModel\BlogSitemap;
 
 /**
@@ -12,12 +15,11 @@ namespace Magefan\BlogSitemap\Model\ResourceModel\BlogSitemap;
  */
 class Collection extends \Magento\Framework\Model\ResourceModel\Db\Collection\AbstractCollection
 {
-
     /**
-     * @inheritDoc
+     * @var string
      */
     protected $_idFieldName = 'blogsitemap_id';
-    
+
     /**
      * Init collection
      *
@@ -25,7 +27,10 @@ class Collection extends \Magento\Framework\Model\ResourceModel\Db\Collection\Ab
      */
     public function _construct(): void
     {
-        $this->_init(\Magefan\BlogSitemap\Model\BlogSitemap::class, \Magefan\BlogSitemap\Model\ResourceModel\BlogSitemap::class);
+        $this->_init(
+            \Magefan\BlogSitemap\Model\BlogSitemap::class,
+            \Magefan\BlogSitemap\Model\ResourceModel\BlogSitemap::class
+        );
     }
 
     /**
@@ -34,7 +39,7 @@ class Collection extends \Magento\Framework\Model\ResourceModel\Db\Collection\Ab
      * @param array|int[] $storeIds
      * @return $this
      */
-    public function addStoreFilter($storeIds): static
+    public function addStoreFilter($storeIds)
     {
         $this->getSelect()->where('main_table.store_id IN (?)', $storeIds);
         return $this;

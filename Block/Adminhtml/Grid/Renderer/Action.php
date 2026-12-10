@@ -3,6 +3,9 @@
  * Copyright © Magefan (support@magefan.com). All rights reserved.
  * Please visit Magefan.com for license details (https://magefan.com/end-user-license-agreement).
  */
+
+declare(strict_types=1);
+
 namespace Magefan\BlogSitemap\Block\Adminhtml\Grid\Renderer;
 
 /**
@@ -19,7 +22,10 @@ class Action extends \Magento\Backend\Block\Widget\Grid\Column\Renderer\Action
         $this->getColumn()->setActions(
             [
                 [
-                    'url' => $this->getUrl('adminhtml/blogsitemap/generate', ['blogsitemap_id' => $row->getBlogsitemapId()]),
+                    'url' => $this->getUrl(
+                        'adminhtml/blogsitemap/generate',
+                        ['blogsitemap_id' => $row->getBlogsitemapId()]
+                    ),
                     'caption' => __('Generate'),
                 ],
             ]

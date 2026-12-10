@@ -4,10 +4,8 @@
  * Please visit Magefan.com for license details (https://magefan.com/end-user-license-agreement).
  */
 
-/**
- * Image include policy into blogsitemap file
- *
- */
+declare(strict_types=1);
+
 namespace Magefan\BlogSitemap\Model\Source\Post\Image;
 
 /**
@@ -19,11 +17,11 @@ class IncludeImage implements \Magento\Framework\Option\ArrayInterface
     /**#@+
      * Add Images into BlogSitemap possible values
      */
-    const INCLUDE_NONE = 'none';
+    public const INCLUDE_NONE = 'none';
 
-    const INCLUDE_BASE = 'base';
+    public const INCLUDE_BASE = 'base';
 
-    const INCLUDE_ALL = 'all';
+    public const INCLUDE_ALL = 'all';
 
     /**#@-*/
 

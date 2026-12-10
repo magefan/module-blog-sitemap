@@ -4,71 +4,68 @@
  * Please visit Magefan.com for license details (https://magefan.com/end-user-license-agreement).
  */
 
+declare(strict_types=1);
+
 namespace Magefan\BlogSitemap\Model\ItemProvider;
 
-use Magento\Framework\App\Config\ScopeConfigInterface;
-use Magento\Store\Model\ScopeInterface;
+use Magefan\BlogSitemap\Model\Config;
 
 class BlogPostConfigReader implements ConfigReaderInterface
 {
-    /**#@+
-     * Xpath config settings
+    /**
+     * Item type config group
      */
-    const XML_PATH_CHANGE_FREQUENCY = 'blogsitemap/post/changefreq';
-    const XML_PATH_PRIORITY = 'blogsitemap/post/priority';
-    const XML_PATH_IS_ENABLED = 'blogsitemap/post/enabled';
-    /**#@-*/
+    public const ITEM_TYPE = 'post';
 
     /**
-     * Scope config
-     *
-     * @var ScopeConfigInterface
+     * Change frequency config path
      */
-    private $scopeConfig;
+    public const XML_PATH_CHANGE_FREQUENCY = 'blogsitemap/post/changefreq';
 
     /**
-     * CategoryItemResolverConfigReader constructor.
-     *
-     * @param ScopeConfigInterface $scopeConfig
+     * Priority config path
      */
-    public function __construct(ScopeConfigInterface $scopeConfig)
+    public const XML_PATH_PRIORITY = 'blogsitemap/post/priority';
+
+    /**
+     * Enabled config path
+     */
+    public const XML_PATH_IS_ENABLED = 'blogsitemap/post/enabled';
+
+    /**
+     * @var Config
+     */
+    private $config;
+
+    /**
+     * @param Config $config
+     */
+    public function __construct(Config $config)
     {
-        $this->scopeConfig = $scopeConfig;
+        $this->config = $config;
     }
 
     /**
-     * {@inheritdoc}
+     * @inheritdoc
      */
     public function getPriority($storeId): string
     {
-        return (string)$this->scopeConfig->getValue(
-            self::XML_PATH_PRIORITY,
-            ScopeInterface::SCOPE_STORE,
-            $storeId
-        );
+        return $this->config->getItemTypePriority(self::ITEM_TYPE, $storeId);
     }
 
     /**
-     * {@inheritdoc}
+     * @inheritdoc
      */
     public function getChangeFrequency($storeId): string
     {
-        return (string)$this->scopeConfig->getValue(
-            self::XML_PATH_CHANGE_FREQUENCY,
-            ScopeInterface::SCOPE_STORE,
-            $storeId
-        );
+        return $this->config->getItemTypeChangeFrequency(self::ITEM_TYPE, $storeId);
     }
 
     /**
-     * {@inheritdoc}
+     * @inheritdoc
      */
-    public function isEnabled($storeId): string
+    public function isEnabled($storeId): bool
     {
-        return (string)$this->scopeConfig->getValue(
-            self::XML_PATH_IS_ENABLED,
-            ScopeInterface::SCOPE_STORE,
-            $storeId
-        );
+        return $this->config->isItemTypeEnabled(self::ITEM_TYPE, $storeId);
     }
 }

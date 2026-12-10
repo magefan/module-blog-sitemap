@@ -3,6 +3,9 @@
  * Copyright © Magefan (support@magefan.com). All rights reserved.
  * Please visit Magefan.com for license details (https://magefan.com/end-user-license-agreement).
  */
+
+declare(strict_types=1);
+
 namespace Magefan\BlogSitemap\Block\Adminhtml;
 
 /**
@@ -11,8 +14,6 @@ namespace Magefan\BlogSitemap\Block\Adminhtml;
 class Edit extends \Magento\Backend\Block\Widget\Form\Container
 {
     /**
-     * Core registry
-     *
      * @var \Magento\Framework\Registry
      */
     protected $_coreRegistry = null;
@@ -69,7 +70,7 @@ class Edit extends \Magento\Backend\Block\Widget\Form\Container
      */
     public function getHeaderText()
     {
-        if ($this->_coreRegistry->registry('blogsitemap_blogsitemap')->getId()) {
+        if ($this->_coreRegistry->registry('current_model')->getId()) {
             return __('Edit Blog Sitemap');
         } else {
             return __('New Blog Sitemap');

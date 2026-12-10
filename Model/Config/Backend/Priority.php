@@ -3,22 +3,30 @@
  * Copyright © Magefan (support@magefan.com). All rights reserved.
  * Please visit Magefan.com for license details (https://magefan.com/end-user-license-agreement).
  */
+
+declare(strict_types=1);
+
 namespace Magefan\BlogSitemap\Model\Config\Backend;
+
+use Magento\Framework\Exception\LocalizedException;
 
 class Priority extends \Magento\Framework\App\Config\Value
 {
     /**
+     * Validate priority value
+     *
      * @return $this
-     * @throws \Exception
+     * @throws LocalizedException
      */
     public function beforeSave()
     {
         $value = $this->getValue();
-        if ($value < 0 || $value > 1) {
-            throw new \Exception(__('The priority must be between 0 and 1.'));
-        } elseif ($value == 0 && !($value === '0' || $value === '0.0')) {
-            throw new \Exception(__('The priority must be between 0 and 1.'));
+        if ((string)$value !== ''
+            && (!is_numeric($value) || (float)$value < 0 || (float)$value > 1)
+        ) {
+            throw new LocalizedException(__('The priority must be between 0 and 1.'));
         }
-        return $this;
+
+        return parent::beforeSave();
     }
 }

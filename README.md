@@ -1,4 +1,4 @@
-# Magento 2 XML Sitemap for [Magefan Blog](https://magefan.com/magento2-blog-extension) by Magefan
+# Magento 2 XML Sitemap for [Magento 2 Blog](https://magefan.com/magento2-blog-extension) by Magefan
 
 [![Total Downloads](https://poser.pugx.org/magefan/module-blog-sitemap/downloads)](https://packagist.org/packages/magefan/module-blog-sitemap)
 [![Latest Stable Version](https://poser.pugx.org/magefan/module-blog-sitemap/v/stable)](https://packagist.org/packages/magefan/module-blog-sitemap)

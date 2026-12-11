@@ -27,6 +27,9 @@ class Action extends \Magento\Backend\Block\Widget\Grid\Column\Renderer\Action
                         ['blogsitemap_id' => $row->getBlogsitemapId()]
                     ),
                     'caption' => __('Generate'),
+                    /* Generate accepts POST only */
+                    'onclick' => "var url = this.href; require(['mage/dataPost'], function (dataPost) { "
+                        . "dataPost().postData({action: url, data: {form_key: window.FORM_KEY}}); }); return false;",
                 ],
             ]
         );

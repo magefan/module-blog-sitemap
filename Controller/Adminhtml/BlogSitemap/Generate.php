@@ -13,7 +13,7 @@ use Magefan\BlogSitemap\Model\BlogSitemapRepository;
 use Magefan\BlogSitemap\Model\Config;
 use Magento\Backend\App\Action\Context;
 use Magento\Framework\Api\SearchCriteriaBuilder;
-use Magento\Framework\App\Action\HttpGetActionInterface;
+use Magento\Framework\App\Action\HttpPostActionInterface;
 use Magento\Framework\App\Area;
 use Magento\Framework\App\Request\DataPersistorInterface;
 use Magento\Framework\Exception\LocalizedException;
@@ -22,7 +22,7 @@ use Magento\Framework\Registry;
 use Magento\Store\Model\App\Emulation;
 use Magento\Ui\Component\MassAction\Filter;
 
-class Generate extends BlogSitemap implements HttpGetActionInterface
+class Generate extends BlogSitemap implements HttpPostActionInterface
 {
     /**
      * @var Emulation
